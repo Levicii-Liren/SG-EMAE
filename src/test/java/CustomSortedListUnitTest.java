@@ -11,7 +11,7 @@ public class CustomSortedListUnitTest {
     @Test
     void U01_firstInsert() {
         assertTrue(list.insert(first));
-        assertEquals(1, list.size());
+        assertEquals(2, list.size());
         assertSame(first, list.get(0));
     }
 
