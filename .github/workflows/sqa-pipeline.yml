@@ -1,0 +1,59 @@
+name: SQA Pipeline
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build application
+        run: mvn --batch-mode --no-transfer-progress clean compile
+
+      - name: Run JUnit tests
+        id: tests
+        run: mvn --batch-mode --no-transfer-progress test
+
+      - name: Generate JaCoCo report
+        if: ${{ !cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        run: mvn --batch-mode --no-transfer-progress jacoco:report
+
+      - name: Upload JUnit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-reports
+          path: target/surefire-reports/
+          if-no-files-found: warn
+
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+          if-no-files-found: warn
+
+      - name: Upload system execution report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-execution-report
+          path: target/System_Execution_Report.txt
+          if-no-files-found: warn
